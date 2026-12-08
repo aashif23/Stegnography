@@ -5,6 +5,8 @@
 
 Status open_files_secret(EncodeInfo *encInfo);
 
+Status close_file(EncodeInfo *encInfo);
+
 Status open_files_decode(EncodeInfo *encInfo);
 
 Status decode_magic_string( EncodeInfo *encInfo);
@@ -23,5 +25,7 @@ Status decode_secret_file_size(EncodeInfo *encInfo);
 
 /* Encode secret file data*/
 Status decode_secret_file_data(EncodeInfo *encInfo);
+
+int decode_byte_from_lsb(EncodeInfo *encInfo);
 
 #endif

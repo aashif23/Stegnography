@@ -17,6 +17,12 @@ Status open_files_secret(EncodeInfo *encInfo)
     	return e_failure;
     }
 }
+Status close_file(EncodeInfo *encInfo)
+{
+    fclose(encInfo->fptr_stego_image);
+    fclose(encInfo->fptr_secret);
+    return e_success;
+}
 Status open_files_decode(EncodeInfo *encInfo)
 {
 
@@ -99,24 +105,15 @@ Status decode_secret_file_size(EncodeInfo *encInfo)
 Status decode_secret_file_extn(EncodeInfo *encInfo)
 {
     char decode[str_len+size];
-    char store=0;
-    char p;
-    char mask;
+    char store;
     for(int i=0;i<size;i++)
     {
         store=0;
-        for(int j=7;j>=0;j--)
-        {
-            fread(&p,1,1,encInfo->fptr_stego_image);
-               p=p&1;
-               mask=p<<j;
-               store=store|mask;            
-        }
+        store=decode_byte_from_lsb(encInfo);
         decode[i]=store;
     }
     decode[size]='\0';
     encInfo->secret_fname=strcat(encInfo->secret_fname,decode);
-    printf("%s",encInfo->secret_fname);
    open_files_secret(encInfo);
    return e_success;  
 }
@@ -139,22 +136,12 @@ Status decode_magic_string( EncodeInfo *encInfo)
     fseek(encInfo->fptr_stego_image,54,SEEK_SET);
     
     char str[3]="#*";
-    //printf("enter the magic string\n");
-    //scanf(" %s",str);
-    char p;
     int store=0;
     char decode[3];
-    int mask=0;
     for(int i=0;i<2;i++)
     {
         store=0;
-        for(int j=7;j>=0;j--)
-        {
-            fread(&p,1,1,encInfo->fptr_stego_image);
-               p=p&1;
-               mask=p<<j;
-               store=store|mask;            
-        }
+        store=decode_byte_from_lsb(encInfo);
         decode[i]=store;
     }
     decode[3]='\0';
@@ -186,4 +173,18 @@ Status read_and_validate_decode_args(char *argv[], EncodeInfo *encInfo)
      return  e_failure;
 
     return e_success;
+}
+int decode_byte_from_lsb(EncodeInfo *encInfo)
+{
+     char p;
+     int mask=0;
+     int store=0;
+        for(int j=7;j>=0;j--)
+        {
+            fread(&p,1,1,encInfo->fptr_stego_image);
+               p=p&1;
+               mask=p<<j;
+               store=store|mask;            
+        }
+    return store;
 }

@@ -63,7 +63,8 @@ Status open_files(EncodeInfo *encInfo)
     }
 
     // Stego Image file
-    encInfo->fptr_stego_image = fopen(encInfo->stego_image_fname, "w");
+
+     encInfo->fptr_stego_image = fopen(encInfo->stego_image_fname, "w");
     // Do Error handling
     if (encInfo->fptr_stego_image == NULL)
     {
@@ -99,11 +100,14 @@ Status read_and_validate_encode_args(char *argv[], EncodeInfo *encInfo)
          {
         encInfo->stego_image_fname = argv[4];
          }
+         else
+        return e_failure;
     }
-    else
+    if(argv[4]==NULL)
     {
-        encInfo->stego_image_fname = "stego.bmp";
+        encInfo->stego_image_fname ="stegno.bmp";
     }
+   printf("%s",encInfo->stego_image_fname );
     return e_success;
 }
 
@@ -218,135 +222,7 @@ Status copy_bmp_header(FILE *fptr_src_image, FILE *fptr_dest_image)
      fwrite(ptr,54,1,fptr_dest_image);
      return e_success;
 }
-Status encode_magic_string(const char *magic_string, EncodeInfo *encInfo)
-{  
-    char pu;
-    int mask;
-    for(int i=0;i<2;i++)
-    {
-    for(int j=7;j>=0;j--)
-    {
-        fread(&pu,1,1,encInfo->fptr_src_image);
-        pu=(pu&0Xfe);
-        if(magic_string[i]&(1<<j))
-        {
-           mask=1;
-        }
-        else
-        {
-            mask=0;
-        }
-        pu=pu|mask;
-        fwrite(&pu,1,1,encInfo->fptr_stego_image);
-    }
-    }
-     return e_success; 
-}
-Status encode_secret_file_extn_size(const char *file_extn, EncodeInfo *encInfo)
-{
-    char pu;
-    int size;
-    int mask;
-    size=strlen(file_extn);
-    for(int i=31;i>=0;i--)
-    {
-        fread(&pu,1,1,encInfo->fptr_src_image);
-        pu=(pu&0Xfe);
-        if(size&(1<<i))
-        {
-        mask=1;
-        }
-        else
-        {
-        mask=0;
-        }
-        pu=pu|mask;
-        fwrite(&pu,1,1,encInfo->fptr_stego_image);
-    }
- 
-    for(int i=0;i<size;i++)
-    {
-        for(int j=7;j>=0;j--)
-        {
-            fread(&pu,1,1,encInfo->fptr_src_image);
-            pu=(pu&0xfe);
-            if(file_extn[i]&(1<<j))
-            {
-            mask=1;
-            }
-            else
-            {
-                mask=0;
-            }
-            pu=pu|mask;
-            fwrite(&pu,1,1,encInfo->fptr_stego_image);
-        }
-    }
 
-    return e_success;
-}
-
-
-Status encode_secret_file_size(EncodeInfo *encInfo)
-{   
-    char pu;
-    char mask;
-    fseek(encInfo->fptr_secret,0,SEEK_END);
-    long int size=ftell(encInfo->fptr_secret);
-    
-
-    for(int i=31;i>=0;i--)
-    {
-        fread(&pu,1,1,encInfo->fptr_src_image);
-        pu=(pu&0Xfe);
-        if(size&(1<<i))
-        {
-        mask=1;
-        }
-        else
-        {
-        mask=0;
-        }
-        pu=pu|mask;
-        fwrite(&pu,1,1,encInfo->fptr_stego_image);
-    }
-
-    return e_success;
-}
-Status encode_secret_file_data(EncodeInfo *encInfo)
-{
-   char pu;
-   int mask;
-    fseek(encInfo->fptr_secret,0,SEEK_END);
-    long int size=ftell(encInfo->fptr_secret);
-   char p1[size];
-   rewind(encInfo->fptr_secret);
-    fread(p1,size,1,encInfo->fptr_secret);
-    p1[size]='\0';
-   
-    for(int i=0;i<size;i++)
-    {
-        for(int j=7;j>=0;j--)
-        {
-            fread(&pu,1,1,encInfo->fptr_src_image);
-            pu=(pu&0Xfe);
-            if(p1[i]&(1<<j))
-            {
-                
-            mask=1;
-            }
-            else
-            {
-               
-                mask=0;
-            }
-            pu=pu|mask;
-            fwrite(&pu,1,1,encInfo->fptr_stego_image);
-        }
-    }
-
-    return e_success;
-}
 Status copy_remaining_img_data(FILE *fptr_src, FILE *fptr_dest)
 {
     char pu;
@@ -363,4 +239,75 @@ Status close_files(EncodeInfo *encInfo)
     fclose(encInfo->fptr_stego_image);
     fclose(encInfo->fptr_secret);
     return e_success;
+}
+Status encode_byte_to_lsb(char data,EncodeInfo *encInfo)
+{
+    char pu;
+    int mask;
+    for(int j=7;j>=0;j--)
+        {
+            fread(&pu,1,1,encInfo->fptr_src_image);
+            pu=(pu&0Xfe);
+            if(data&(1<<j))
+            {  
+            mask=1;
+            }
+            else
+            {
+                mask=0;
+            }
+            pu=pu|mask;
+            fwrite(&pu,1,1,encInfo->fptr_stego_image);
+        }
+     return e_success;
+}
+Status encode_magic_string(const char *magic_string, EncodeInfo *encInfo)
+{
+    for(int i=0;magic_string[i]!='\0';i++)
+    {
+        printf("%c",magic_string[i]);
+    encode_byte_to_lsb(magic_string[i],encInfo);
+    }
+    return e_success;
+    
+}
+Status encode_secret_file_data(EncodeInfo *encInfo)
+{
+    fseek(encInfo->fptr_secret,0,SEEK_END);
+    long int size=ftell(encInfo->fptr_secret);
+    char secret[size];
+    rewind(encInfo->fptr_secret);
+    fread(secret,size,1,encInfo->fptr_secret);
+    secret[size]='\0';
+    for(int i=0;i<size;i++)
+    {
+        encode_byte_to_lsb(secret[i],encInfo);
+    }
+    return e_success;
+}
+Status encode_secret_file_size(EncodeInfo *encInfo)
+{
+    fseek(encInfo->fptr_secret,0,SEEK_END);
+    int size=ftell(encInfo->fptr_secret);
+    char secret[sizeof(int)];
+    memcpy(secret,&size,sizeof(int));
+    for (int i = sizeof(int)-1; i >=0; i--)
+    {
+       encode_byte_to_lsb(secret[i],encInfo);
+    }
+    return e_success;
+}
+Status encode_secret_file_extn_size(const char *file_extn, EncodeInfo *encInfo)
+{
+    int size=strlen(file_extn);
+    char exn_size[sizeof(int)];
+    memcpy(exn_size,&size,sizeof(int));
+    for (int i = sizeof(int)-1; i >=0; i--)
+    {
+       encode_byte_to_lsb(exn_size[i],encInfo);
+    }
+    for(int i=0;i<size;i++)
+    {
+        encode_byte_to_lsb(file_extn[i],encInfo);
+    }
 }

@@ -17,7 +17,7 @@ int main(int argc,char *argv[])
        
         if(s1 == e_failure)
         {
-           
+           return 0;
         }
         if(s1 == e_success)
         {
@@ -38,15 +38,18 @@ int main(int argc,char *argv[])
          if(e_failure ==read_and_validate_decode_args(argv,&encInfo))
          {
             printf("Error while validating\n");
+            return 0;
          }
 
          if(e_failure == decode_magic_string(&encInfo))
          {
             printf("Warning ! \n");
+            return 0;
          }
          if(e_failure==do_decoding(&encInfo))
          {
         printf("Error while decoding\n");
+        return 0;
          }
     }
     else if(type == e_unsupported)
